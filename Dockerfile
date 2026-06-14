@@ -10,7 +10,7 @@
 #   - Hex, Rebar pre-installed
 #   - pgcli for interactive Postgres
 
-ARG BASE_IMAGE=ghcr.io/googlecloudplatform/scion-claude:latest
+ARG BASE_IMAGE=ghcr.io/zeroasterisk/scion-claude:latest
 FROM ${BASE_IMAGE}
 
 USER root

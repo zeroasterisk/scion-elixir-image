@@ -34,4 +34,4 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           build-args: |
-            BASE_IMAGE=ghcr.io/googlecloudplatform/scion-claude:latest
+            BASE_IMAGE=ghcr.io/zeroasterisk/scion-claude:latest
