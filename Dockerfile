@@ -1,24 +1,25 @@
 # Scion Claude + Elixir 1.17 + Postgres + SQLite + Redis
 # Full Elixir development environment for AI agents
+#
+# Elixir install strategy (proven in zeroasterisk/agentainer):
+#   - Erlang/OTP 25 from Debian apt (bookworm ships 25.x)
+#   - Elixir 1.17.3 from OFFICIAL PRECOMPILED release (elixir-otp-25.zip)
+#   - No source compilation needed — fast builds
 
 ARG BASE_IMAGE=ghcr.io/zeroasterisk/scion-claude:latest
 FROM ${BASE_IMAGE}
 
 USER root
 
-# Install Erlang build dependencies + databases + dev tools
+ARG ELIXIR_VERSION=1.17.3
+ARG ELIXIR_OTP=25
+ARG ELIXIR_ZIP_SHA256=3fd0f58730f848b5650be2ef7c892b76c74324b8537181778117c43306a6e5f7
+
+# Install Erlang (apt), databases, and dev tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    autoconf \
-    libssl-dev \
-    libncurses5-dev \
-    libwxgtk3.2-dev \
-    libgl1-mesa-dev \
-    libglu1-mesa-dev \
-    libpng-dev \
-    libssh-dev \
-    unixodbc-dev \
-    xsltproc \
-    fop \
+    erlang \
+    erlang-xmerl \
+    unzip \
     postgresql \
     postgresql-client \
     libsqlite3-dev \
@@ -27,6 +28,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     redis-tools \
     inotify-tools \
     && rm -rf /var/lib/apt/lists/*
+
+# Install precompiled Elixir (OTP-matched), checksum-verified
+RUN set -eux; \
+    url="https://github.com/elixir-lang/elixir/releases/download/v${ELIXIR_VERSION}/elixir-otp-${ELIXIR_OTP}.zip"; \
+    curl -fsSL -o /tmp/elixir.zip "$url"; \
+    echo "${ELIXIR_ZIP_SHA256}  /tmp/elixir.zip" | sha256sum -c -; \
+    mkdir -p /usr/local/elixir; \
+    unzip -q /tmp/elixir.zip -d /usr/local/elixir; \
+    rm /tmp/elixir.zip; \
+    ln -sf /usr/local/elixir/bin/elixir   /usr/local/bin/elixir; \
+    ln -sf /usr/local/elixir/bin/elixirc  /usr/local/bin/elixirc; \
+    ln -sf /usr/local/elixir/bin/iex      /usr/local/bin/iex; \
+    ln -sf /usr/local/elixir/bin/mix      /usr/local/bin/mix
 
 # Configure Postgres for local dev (trust auth)
 RUN sed -i 's/peer/trust/g' /etc/postgresql/*/main/pg_hba.conf 2>/dev/null || true \
@@ -37,16 +51,8 @@ RUN echo "scion ALL=(ALL) NOPASSWD: /usr/bin/pg_ctlcluster, /usr/bin/redis-serve
     >> /etc/sudoers.d/scion-services \
     && chmod 0440 /etc/sudoers.d/scion-services
 
-# Install Elixir + Erlang via mise (build deps now available)
+# Install Hex and Rebar as scion user
 USER scion
-
-RUN curl -sSf https://mise.run | sh \
-    && export PATH="$HOME/.local/bin:$PATH" \
-    && mise use --global erlang@27.2 \
-    && mise use --global elixir@1.17.3
-
-ENV PATH="/home/scion/.local/share/mise/shims:/home/scion/.local/bin:${PATH}"
-
 RUN mix local.hex --force && mix local.rebar --force
 
 # Convenience scripts
@@ -59,4 +65,4 @@ RUN printf '#!/bin/bash\nset -e\nstart-services.sh\nif [ -f "mix.exs" ]; then\n 
 
 USER scion
 WORKDIR /workspace
-LABEL org.opencontainers.image.description="Scion Claude + Elixir 1.17 + Erlang/OTP 27 + PostgreSQL + SQLite + Redis"
+LABEL org.opencontainers.image.description="Scion Claude + Elixir 1.17 + Erlang/OTP 25 + PostgreSQL + SQLite + Redis"
