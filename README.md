@@ -1,26 +1,42 @@
 # scion-elixir-image
 
-Scion Claude container image extended with Elixir 1.17 + PostgreSQL 15.
+Scion Claude container image extended with a full Elixir development environment.
 
 ## What's included
 
-- Everything from `scion-claude` (Claude Code, Go, Python, Node, Git, gcloud)
-- Elixir 1.17.3 via mise
-- PostgreSQL 15 (starts on demand via `start-postgres.sh`)
-- Hex + Rebar pre-installed
+| Tool | Version | Notes |
+|------|---------|-------|
+| Elixir | 1.20.0 | Gradual typing, via mise |
+| Erlang/OTP | 27 | Via mise |
+| PostgreSQL | 15 | On-demand: `start-services.sh` |
+| SQLite3 | system | With dev headers |
+| Redis | system | On-demand: `start-services.sh` |
+| Hex + Rebar | latest | Pre-installed |
+| pgcli | latest | Better Postgres CLI |
+| inotify-tools | system | For Phoenix live reload |
+
+Plus everything from `scion-claude`: Claude Code, Go, Python, Node, Git, gcloud.
+
+## Quick start
+
+```bash
+# Start databases
+start-services.sh
+
+# Setup an Elixir project
+cd /workspace/my-project
+setup-elixir-project.sh   # deps.get + ecto.create + ecto.migrate
+```
 
 ## Usage with Scion
 
-Set the image in your template's harness-config:
-
-```yaml
-image: ghcr.io/zeroasterisk/scion-elixir-image:latest
+```bash
+scion start my-agent --type elixir-dev "Work on the project"
 ```
 
-Or use the `elixir-dev` template which references this image.
-
-## Building locally
+## Building
 
 ```bash
-docker build -t scion-elixir --build-arg BASE_IMAGE=ghcr.io/googlecloudplatform/scion-claude:latest .
+docker build -t scion-elixir \
+  --build-arg BASE_IMAGE=ghcr.io/googlecloudplatform/scion-claude:latest .
 ```
